@@ -1,0 +1,241 @@
+
+
+<!DOCTYPE html>
+
+<html>
+
+<head>
+
+  <meta charset="UTF-8">
+
+  <title>Elliott Site EMS Locator</title>
+
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+  <style>
+
+    body {
+
+      font-family: sans-serif;
+
+      padding: 10px;
+
+    }
+
+    button {
+
+      font-size: 16px;
+
+      padding: 10px;
+
+      margin: 10px 0;
+
+    }
+
+    .result {
+
+      margin-bottom: 20px;
+
+      padding: 10px;
+
+      border: 1px solid #aaa;
+
+      border-radius: 6px;
+
+    }
+
+  </style>
+
+</head>
+
+<body>
+
+  <h2>Elliott Site EMS Locator</h2>
+
+  <p>Tap the button below to locate nearby emergency services.</p>
+
+  <button onclick="findAllServices()">📍 Find Nearest Services</button>
+
+ 
+
+  <div id="results"></div>
+
+ 
+
+  <script>
+
+    const categories = [
+
+      "ambulance",
+
+      "fire department",
+
+      "police station",
+
+      "rescue squad",
+
+      "gas distributor",
+
+      "water utility company",
+
+      "electricity utility company",
+
+      "hospital"
+
+    ];
+
+ 
+
+    async function findAllServices() {
+
+      const output = document.getElementById("results");
+
+      output.innerHTML = "<p>Getting your location...</p>";
+
+ 
+
+      if (!navigator.geolocation) {
+
+        output.innerHTML = "Geolocation is not supported by your browser.";
+
+        return;
+
+      }
+
+ 
+
+      navigator.geolocation.getCurrentPosition(async (position) => {
+
+        const { latitude, longitude } = position.coords;
+
+        output.innerHTML = "<p>Searching nearby services...</p>";
+
+ 
+
+        const results = [];
+
+ 
+
+        for (const category of categories) {
+
+          const query = encodeURIComponent(category);
+
+          const url = `https://nominatim.openstreetmap.org/search?format=json&q=${query}&limit=1&extratags=1&addressdetails=1&lat=${latitude}&lon=${longitude}`;
+
+ 
+
+          try {
+
+            const response = await fetch(url, {
+
+              headers: {
+
+                'Accept-Language': 'en-US'
+
+              }
+
+            });
+
+            const data = await response.json();
+
+ 
+
+            if (data.length > 0) {
+
+              const place = data[0];
+
+              const name = place.display_name.split(",")[0];
+
+              const address = place.display_name;
+
+              const phone = place.extratags && place.extratags.phone ? place.extratags.phone : "N/A";
+
+ 
+
+              results.push({
+
+                type: category,
+
+                name,
+
+                address,
+
+                phone
+
+              });
+
+            } else {
+
+              results.push({
+
+                type: category,
+
+                name: "Not found",
+
+                address: "No results found nearby.",
+
+                phone: "N/A"
+
+              });
+
+            }
+
+          } catch (error) {
+
+            results.push({
+
+              type: category,
+
+              name: "Error",
+
+              address: "Error searching for this service.",
+
+              phone: "N/A"
+
+            });
+
+          }
+
+        }
+
+ 
+
+        // Display results
+
+        output.innerHTML = "";
+
+        for (const res of results) {
+
+          output.innerHTML += `
+
+            <div class="result">
+
+              <strong>${res.type.toUpperCase()}</strong><br>
+
+              <b>Name:</b> ${res.name}<br>
+
+              <b>Address:</b> ${res.address}<br>
+
+              <b>Phone:</b> ${res.phone}
+
+            </div>
+
+          `;
+
+        }
+
+ 
+
+      }, () => {
+
+        output.innerHTML = "Unable to retrieve your location.";
+
+      });
+
+    }
+
+  </script>
+
+</body>
+
+</html>
